@@ -1,11 +1,10 @@
 import { Permission } from '../../common/decorators/permission.decorator';
-import { Controller, Get, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/infrastructure/jwt-auth.guard';
 import { DashboardService } from './dashboard.service';
 import type { KpiResponse, DetalleKpisResponse, GraficosResponse, AlertaStockDetalle, FiltrosDashboard } from './dashboard.service';
 import { alcanceDeDatos, UsuarioSesion } from '../../common/utils/alcance.util';
-import { CacheInterceptor } from '../../common/interceptors/cache.interceptor';
 
 /** Query params de filtros globales del dashboard. */
 interface DashboardQueryParams {
@@ -34,8 +33,6 @@ function extraerFiltros(query: DashboardQueryParams, user?: UsuarioSesion): Filt
 @ApiTags('Dashboard')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-// Métricas globales cacheadas 30s por usuario (la clave incluye el id de sesión)
-@UseInterceptors(CacheInterceptor)
 @Permission('dashboard')
 @Controller('dashboard')
 export class DashboardController {

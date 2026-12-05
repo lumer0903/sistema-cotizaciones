@@ -540,8 +540,27 @@ export function KPICards({
   );
 }
 
-export function IndicadoresTesis({ kpis }: { kpis?: DashboardKpis; view?: string }) {
-  if (!kpis) return null;
+interface IndicadoresTesisProps {
+  kpis?: DashboardKpis;
+  view?: string;
+  isLoading?: boolean;
+  isError?: boolean;
+}
+
+export function IndicadoresTesis({ kpis, view, isLoading, isError }: IndicadoresTesisProps) {
+  if (!kpis) {
+    if (isLoading) return <p className="text-sm text-neutral-500">Cargando indicadores...</p>;
+    if (isError) return <p className="text-sm text-red-500">Error al cargar indicadores</p>;
+    return null;
+  }
+
+  const tasaConversion = Number(kpis.tasaConversion) ?? 0;
+  const efectividadIA = Number(kpis.efectividadIA) ?? 0;
+  const tiempoPromedio = Number(kpis.tiempoPromedioCotizacion);
+
+  const tiempoDisplay = tiempoPromedio > 0 
+    ? `${tiempoPromedio} min` 
+    : '-- min';
 
   return (
     <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
@@ -549,15 +568,15 @@ export function IndicadoresTesis({ kpis }: { kpis?: DashboardKpis; view?: string
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-3 rounded-xl bg-zinc-50 border border-stone-200">
           <span className="text-xs text-neutral-500">Tasa de Conversión</span>
-          <p className="text-lg font-bold text-neutral-900 mt-1">{kpis.tasaConversion}%</p>
+          <p className="text-lg font-bold text-neutral-900 mt-1">{tasaConversion}%</p>
         </div>
         <div className="p-3 rounded-xl bg-zinc-50 border border-stone-200">
           <span className="text-xs text-neutral-500">Efectividad Sugerencias IA</span>
-          <p className="text-lg font-bold text-neutral-900 mt-1">{kpis.efectividadIA}%</p>
+          <p className="text-lg font-bold text-neutral-900 mt-1">{efectividadIA}%</p>
         </div>
         <div className="p-3 rounded-xl bg-zinc-50 border border-stone-200">
           <span className="text-xs text-neutral-500">Tiempo Promedio Cotización</span>
-          <p className="text-lg font-bold text-neutral-900 mt-1">{kpis.tiempoPromedioCotizacion} min</p>
+          <p className="text-lg font-bold text-neutral-900 mt-1">{tiempoDisplay}</p>
         </div>
       </div>
     </div>

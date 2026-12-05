@@ -48,16 +48,22 @@ export function useDashboardData(filters?: DashboardFilters) {
   const kpis: UseQueryResult<DashboardKpis> = useQuery({
     queryKey: ['dashboard', 'kpis', filters ?? {}],
     queryFn: () => fetcher<DashboardKpis>(buildPath('/dashboard/kpis', filters)),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const graficos: UseQueryResult<DashboardGraficos> = useQuery({
     queryKey: ['dashboard', 'graficos', filters ?? {}],
     queryFn: () => fetcher<DashboardGraficos>(buildPath('/dashboard/graficos', filters)),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const stockBajo: UseQueryResult<AlertaStockBajo[]> = useQuery({
     queryKey: ['dashboard', 'stock-bajo', filters ?? {}],
     queryFn: () => fetcher<AlertaStockBajo[]>(buildPath('/dashboard/stock-bajo', filters)),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   return {

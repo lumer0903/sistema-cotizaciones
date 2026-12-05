@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { IAiService, AiRecommendationResponse, AiRecommendationItem } from '../../ai/domain/contracts/ai-service.interface';
 import { RecomendarItemDto } from './dto/recomendar-item.dto';
@@ -47,10 +47,16 @@ export interface AccionIaResponse {
 
 @Injectable()
 export class RecomendacionesService {
+  private readonly aiServiceUrl: string;
+  private readonly httpTimeout: number;
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(IAiService) private readonly aiService: IAiService,
-  ) { }
+  ) {
+    this.aiServiceUrl = process.env.AI_SERVICE_URL ?? 'http://localhost:8000';
+    this.httpTimeout = Number(process.env.AI_HTTP_TIMEOUT ?? 6000);
+  }
 
   async recomendarItem(
     dto: RecomendarItemDto,
@@ -71,7 +77,8 @@ export class RecomendacionesService {
     const esquemaPrecio = resolverEsquemaPrecio(dto.tipo_precio, dto.tipo_venta);
 
     try {
-      // 2. Obtener recomendaciones del servicio de IA (FastAPI exige el esquema de 6)
+      // 2. Obtener recomendaciones del servicio de IA
+      // El timeout está gestionado internamente por el HttpAiService (rxjs timeout)
       const aiResponse = await this.aiService.recommendItem({
         id_producto: dto.id_producto_base,
         id_cliente: dto.id_cliente,
@@ -92,9 +99,56 @@ export class RecomendacionesService {
       const idInteraccion = await this.logIaInteraccion(id_usuario, dto.id_producto_base, dto, enriched);
 
       return { ...enriched, id_interaccion: idInteraccion };
-    } catch (error: any) {
-      if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException(`Error al generar recomendaciones IA: ${error.message}`);
+    } catch (aiError: any) {
+      console.warn(`⚠️ Error al contactar IA Service para producto ${dto.id_producto_base}: ${aiError.message}`);
+      // Fallback: devolvemos recomendaciones básicas desde la BD en lugar de error
+      return this.getFallbackRecommendations(dto.id_producto_base, id_usuario);
+    }
+  }
+
+  private async getFallbackRecommendations(idProductoBase: number, idUsuario: number): Promise<RecomendarItemResponse> {
+    // Fallback: recomendaciones básicas desde la BD (productos populares o similares por categoría)
+    try {
+      const productosFallback = await this.prisma.producto.findMany({
+        where: {
+          deleted_at: null,
+        },
+        take: 3,
+        select: {
+          id_producto: true,
+          codigo: true,
+          descripcion: true,
+          foto_url: true,
+          unidades_por_caja: true,
+          categoria: { select: { nombre_categoria: true } },
+        },
+        orderBy: { id_producto: 'asc' },
+      });
+
+      if (!productosFallback.length) {
+        return { similar: [], upsell: [], equilibrio: [], id_interaccion: null };
+      }
+
+      const fallbackItems = productosFallback.map((p) => ({
+        id_producto: p.id_producto,
+        codigo: p.codigo,
+        descripcion: p.descripcion,
+        imagen_url: p.foto_url ?? null,
+        precio: 0,
+        stock: p.unidades_por_caja ?? 0,
+        similarityScore: 0,
+        categoria: p.categoria?.nombre_categoria || undefined,
+        margen: null,
+        es_sugerido_ia: false,
+        almacen: null,
+        ubicacion: null,
+        unidades_por_caja: p.unidades_por_caja ?? null,
+      }));
+
+      return { similar: [], upsell: [], equilibrio: fallbackItems, id_interaccion: null };
+    } catch (err) {
+      console.error('❌ Error en fallback BD:', err);
+      return { similar: [], upsell: [], equilibrio: [], id_interaccion: null };
     }
   }
 

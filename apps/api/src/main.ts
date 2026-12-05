@@ -32,9 +32,12 @@ async function bootstrap() {
   // CORS ANTES de los limiters: si un 429 llega antes que los headers CORS, el
   // navegador lo reporta como error CORS y oculta el 429 real (rompía /auth/me
   // bajo carga y expulsaba la sesión hacia /login).
+  const frontendOrigin = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   app.enableCors({
-    origin: process.env.CLIENT_URL || 'http://localhost:3000',
+    origin: [frontendOrigin, 'http://localhost:3000'],
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   // Servir archivos locales estáticos si existen en uploads (fallback de almacenamiento)

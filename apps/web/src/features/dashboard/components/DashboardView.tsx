@@ -323,9 +323,13 @@ export function DashboardView() {
       )}
 
       {/* Indicadores clave al final de la página */}
-      {!isLoading && kpis.data && (
+      {kpis.data && (
         <div className="mt-6">
-          <IndicadoresTesis kpis={kpis.data} />
+          <IndicadoresTesis
+            kpis={kpis.data}
+            isLoading={kpis.isLoading}
+            isError={kpis.isError}
+          />
         </div>
       )}
 
