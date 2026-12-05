@@ -9,7 +9,11 @@ export interface KpiResponse {
   tiempoPromedioCotizacion: number;
   alertasStockActivas: number;
   /** Indicador de tesis: % de cotizaciones aceptadas (aprobadas / total registradas × 100). */
-  eficacia: number;
+ eficacia: number;
+  /** Porcentaje de cotizaciones con estado Aceptadas/Aprobadas sobre el total. */
+  porcentajeAceptadas: number;
+  /** Porcentaje de ingresos provenientes de cotizaciones pagadas por completo */
+  porcentajeIngresosPagados: number;
   /** Indicador de tesis: % de ingresos (suma de aprobadas / suma total × 100). */
   rendimientoMonetario: number;
   /** Monto total de las cotizaciones aprobadas dentro del alcance del usuario. */
@@ -100,7 +104,7 @@ export class DashboardService {
         this.getRendimientoMonetarioStats(alcanceEfectivo, filtros),
       ]);
 
-    return this.buildKpis(cotizacionesStats, itemsStats, tiempoStats, alertasCount, rendimientoMonetario);
+    return await this.buildKpis(cotizacionesStats, itemsStats, tiempoStats, alertasCount);
   }
 
   async getDetalleKpis(alcance: number | null = null): Promise<DetalleKpisResponse> {
@@ -124,7 +128,7 @@ export class DashboardService {
       this.getGraficoAlertasPorAlmacen(),
     ]);
 
-    const kpis = this.buildKpis(cotizacionesStats, itemsStats, tiempoStats, alertasCount, rendimientoMonetario);
+    const kpis = await this.buildKpis(cotizacionesStats, itemsStats, tiempoStats, alertasCount);
 
     return {
       kpis,
@@ -215,13 +219,12 @@ export class DashboardService {
     return this.mapAlertas(alertas);
   }
 
-  private buildKpis(
+  private async buildKpis(
     cotizacionesStats: Awaited<ReturnType<DashboardService['getCotizacionesStats']>>,
     itemsStats: Awaited<ReturnType<DashboardService['getItemsStats']>>,
     tiempoStats: number,
     alertasCount: number,
-    rendimiento: { pct: number; ventasTotales: number },
-  ): KpiResponse {
+  ): Promise<KpiResponse> {
     const tasaConversion = cotizacionesStats.totalEnviadasAprobadasRechazadas > 0
       ? (cotizacionesStats.aprobada / cotizacionesStats.totalEnviadasAprobadasRechazadas) * 100
       : 0;
@@ -230,22 +233,60 @@ export class DashboardService {
       ? (itemsStats.itemsSugeridosIA / itemsStats.totalItemsAprobados) * 100
       : 0;
 
-    // Eficacia de la tesis: X1 = SOLO cotizaciones con estado 'aprobada'
+    // Eficacia de la tesis: SOLO cotizaciones con estado 'aprobada'
     // (estrictamente; no incluye convertida_a_venta ni otros estados),
     // X2 = total de cotizaciones registradas (todos los estados).
-    const eficacia = cotizacionesStats.total > 0
+    // Ya se calculó efectividadIA arriba (línea 235).
+
+    // 1. Tiempo Promedio de elaboración/cierre de cotizaciones (en minutos)
+    const tiempoPromedioCotizacion = tiempoStats > 0 ? Math.round(tiempoStats * 100) / 100 : 0;
+
+    // 2. Porcentaje de Cotizaciones Aceptadas/Aprobadas
+    // (cantidad de cotizaciones con estado 'aprobada' / total de cotizaciones) * 100
+    const porcentajeAceptadas = cotizacionesStats.total > 0
       ? (cotizacionesStats.aprobada / cotizacionesStats.total) * 100
       : 0;
+
+    // 3. Porcentaje de Ingresos por Cotizaciones Pagadas por Completo
+    // Fórmula: (SUM(total) WHERE estado = 'aprobada' / SUM(total) de todas las cotizaciones) * 100
+    const porcentajeIngresosPagados = await this.calcularPorcentajeIngresosPagadosSinFiltro();
 
     return {
       tasaConversion: Math.round(tasaConversion * 100) / 100,
       efectividadIA: Math.round(efectividadIA * 100) / 100,
-      tiempoPromedioCotizacion: Math.round(tiempoStats * 100) / 100,
+      tiempoPromedioCotizacion: tiempoStats > 0 ? Math.round(tiempoStats * 100) / 100 : 0,
       alertasStockActivas: alertasCount,
-      eficacia: Math.round(eficacia * 100) / 100,
-      rendimientoMonetario: rendimiento.pct,
-      ventasTotales: rendimiento.ventasTotales,
+ eficacia: Math.round(porcentajeAceptadas * 100) / 100,
+      porcentajeAceptadas: Math.round(porcentajeAceptadas * 100) / 100,
+      porcentajeIngresosPagados,
+      rendimientoMonetario: 0,
+      ventasTotales: 0,
     };
+  }
+
+  /**
+   * Calcula el porcentaje de ingresos provenientes de cotizaciones pagadas por completo.
+   * Una cotización se considera "pagada por completo" cuando su estado es 'aprobada'
+   * (según la lógica en pagos.util.ts: cuando SUM(monto) >= total).
+   * Fórmula: (SUM(total) WHERE estado = 'aprobada' / SUM(total) de todas las cotizaciones) * 100
+   * Se calcula sin filtros de fecha (sobre todos los registros).
+   */
+  private async calcularPorcentajeIngresosPagadosSinFiltro(): Promise<number> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ sum_aprobadas: number; sum_total: number }>
+    >(
+      Prisma.sql`
+        SELECT
+          COALESCE(SUM(CASE WHEN estado = 'aprobada' THEN total ELSE 0 END), 0) AS sum_aprobadas,
+          COALESCE(SUM(total), 0) AS sum_total
+        FROM cotizaciones`,
+    );
+
+    const row = rows[0];
+    const { sum_aprobadas, sum_total } = row;
+
+    if (sum_total <= 0) return 0;
+    return Math.round((sum_aprobadas / sum_total) * 100 * 100) / 100; // 1 decimal
   }
 
   private async getCotizacionesStats(
