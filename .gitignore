@@ -65,3 +65,4 @@ qa-report.json
 
 # Archivos Excel que exceden el límite de 100 MB de GitHub
 archivos_excel/PRECIOS POLIZAS GOLD 2020.xlsx
+.vercel

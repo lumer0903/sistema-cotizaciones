@@ -27,6 +27,8 @@ export const DEFAULT_KPIS: KpiConfig[] = [
   { id: 'porCobrar', title: 'Total por Cobrar', isActive: true, colSpan: 4, rowSpan: 1 },
   { id: 'cotizacionesConversion', title: 'Cotizaciones y Conversión', isActive: true, colSpan: 4, rowSpan: 1 },
   { id: 'stockBajo', title: 'Productos con Stock Bajo', isActive: true, colSpan: 4, rowSpan: 1 },
+  { id: 'porcentajeAceptadas', title: 'Porcentaje Cotizaciones Aceptadas', isActive: true, colSpan: 4, rowSpan: 1 },
+  { id: 'porcentajeIngresosPagados', title: 'Porcentaje Ingresos Pagados', isActive: true, colSpan: 4, rowSpan: 1 },
 ];
 
 export const DEFAULT_WIDGETS: WidgetConfig[] = [

@@ -14,6 +14,7 @@ import {
   Minus,
   Plus,
   MoreHorizontal,
+  Clock,
 } from 'lucide-react';
 import type { DashboardKpis, AlertaStockBajo, KpiConfig, ColSpan, RowSpan } from '../types/dashboard';
 import { SemanticBadge } from './charts/DashboardCharts';
@@ -554,29 +555,32 @@ export function IndicadoresTesis({ kpis, view, isLoading, isError }: Indicadores
     return null;
   }
 
-  const tasaConversion = Number(kpis.tasaConversion) ?? 0;
-  const efectividadIA = Number(kpis.efectividadIA) ?? 0;
   const tiempoPromedio = Number(kpis.tiempoPromedioCotizacion);
+  const porcentajeAceptadas = Number(kpis.porcentajeAceptadas) ?? 0;
+  const porcentajeIngresosPagados = Number(kpis.porcentajeIngresosPagados) ?? 0;
 
-  const tiempoDisplay = tiempoPromedio > 0 
-    ? `${tiempoPromedio} min` 
+  const tiempoDisplay = tiempoPromedio > 0
+    ? `${tiempoPromedio} min`
     : '-- min';
 
   return (
     <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm">
       <h3 className="text-sm font-bold text-neutral-900 mb-3">Indicadores Clave de Eficiencia</h3>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-3 rounded-xl bg-zinc-50 border border-stone-200">
-          <span className="text-xs text-neutral-500">Tasa de Conversión</span>
-          <p className="text-lg font-bold text-neutral-900 mt-1">{tasaConversion}%</p>
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <DollarSign className="size-4.5 text-amber-600 mb-2" />
+          <span className="text-xs text-amber-700">% Ingresos Pagados</span>
+          <p className="text-lg font-bold text-amber-900 mt-1">{porcentajeIngresosPagados}%</p>
         </div>
-        <div className="p-3 rounded-xl bg-zinc-50 border border-stone-200">
-          <span className="text-xs text-neutral-500">Efectividad Sugerencias IA</span>
-          <p className="text-lg font-bold text-neutral-900 mt-1">{efectividadIA}%</p>
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <Award className="size-4.5 text-emerald-600 mb-2" />
+          <span className="text-xs text-emerald-700">% Cotizaciones Aceptadas</span>
+          <p className="text-lg font-bold text-emerald-900 mt-1">{porcentajeAceptadas}%</p>
         </div>
-        <div className="p-3 rounded-xl bg-zinc-50 border border-stone-200">
-          <span className="text-xs text-neutral-500">Tiempo Promedio Cotización</span>
-          <p className="text-lg font-bold text-neutral-900 mt-1">{tiempoDisplay}</p>
+        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+          <Clock className="size-4.5 text-blue-600 mb-2" />
+          <span className="text-xs text-blue-700">Tiempo Promedio Cotización</span>
+          <p className="text-lg font-bold text-blue-900 mt-1">{tiempoDisplay}</p>
         </div>
       </div>
     </div>

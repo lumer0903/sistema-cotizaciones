@@ -38,13 +38,11 @@ export interface VentaCanalItem {
 }
 
 export interface DashboardKpis {
-  tasaConversion: number;
-  efectividadIA: number;
   tiempoPromedioCotizacion: number;
-  alertasStockActivas: number;
-  eficacia: number;
-  rendimientoMonetario: number;
-  ventasTotales: number;
+  porcentajeAceptadas: number;
+  porcentajeIngresosPagados: number;
+  tasaConversion?: number;
+  ventasTotales?: number;
 }
 
 export interface PuntoMensual {
